@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../connector/meshcore_connector.dart';
 import '../l10n/l10n.dart';
 import '../theme/mesh_theme.dart';
+import '../widgets/telemetry_reply_table.dart';
 import 'packet_tools_screen.dart';
 
 class CompanionCliScreen extends StatefulWidget {
@@ -177,6 +178,8 @@ class _CompanionCliScreenState extends State<CompanionCliScreen> {
                                           : scheme.onSurface,
                                     ),
                                   ),
+                                  if (decodeMode == PacketToolMode.telemetry)
+                                    TelemetryReplyTable(reply: entry.text),
                                   if (decodeMode != null)
                                     TextButton.icon(
                                       icon: const Icon(

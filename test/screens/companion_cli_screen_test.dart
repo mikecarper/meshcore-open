@@ -6,9 +6,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshcore_open/connector/meshcore_connector.dart';
 import 'package:meshcore_open/l10n/app_localizations.dart';
 import 'package:meshcore_open/screens/companion_cli_screen.dart';
+import 'package:meshcore_open/screens/repeater_cli_screen.dart';
 import 'package:meshcore_open/screens/settings_screen.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
+
+import '../services/repeater_filter_batch_test.dart' show BatchTestConnector;
+
+const _temperatureReply =
+    '> EUDUcWoeMAVZVVVVUVVVVVXVVQACTJlSwEyZMmTJkuXKkyZEeNFARIcOFChQoUOHDiRY0aPI/ypUuXMmTA==';
 
 Future<void> _pumpCli(WidgetTester tester, _FakeCompanion connector) async {
   await tester.pumpWidget(
@@ -24,26 +30,60 @@ Future<void> _pumpCli(WidgetTester tester, _FakeCompanion connector) async {
 }
 
 void main() {
-  testWidgets('CLI telemetry reply opens the local decoder', (tester) async {
+  testWidgets('CLI keeps the Base64 reply and shows the decoded table', (
+    tester,
+  ) async {
     final connector = _FakeCompanion();
-    connector.nextReply = Future.value(
-      '> EkDUcWoeMAAB5+bl5eTj4uLh4ODf3t7d3Nvb2tnZ2NfX1tXU1NPS0tHQ0M/Ozc3My8vKycnI/w==',
-    );
+    connector.nextReply = Future.value(_temperatureReply);
     addTearDown(connector.dispose);
     await _pumpCli(tester, connector);
-    await tester.enterText(find.byType(TextField), 'get telemetry.volt');
+    await tester.enterText(find.byType(TextField), 'get telemetry.temp');
     await tester.pump();
     await tester.tap(find.byTooltip('Send command'));
     await tester.pumpAndSettle();
+    expect(find.text(_temperatureReply), findsOneWidget);
+    expect(find.text('Time (UTC)'), findsOneWidget);
+    expect(find.text('Temperature'), findsOneWidget);
+    expect(find.text('Status'), findsOneWidget);
+    expect(find.text('2026-08-05 11:30'), findsOneWidget);
+    expect(find.text('26 C'), findsWidgets);
     await tester.tap(find.text('Decode reply'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('Battery voltage'),
+      find.text('Temperature'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Battery voltage'), findsOneWidget);
+    expect(find.text('Temperature'), findsOneWidget);
     expect(find.text('48 samples - every 30 min'), findsOneWidget);
+  });
+  testWidgets('remote repeater CLI shows the raw reply and table together', (
+    tester,
+  ) async {
+    final connector = BatchTestConnector();
+    connector.answer = (_, _) async => _temperatureReply;
+    addTearDown(connector.dispose);
+    await tester.pumpWidget(
+      ChangeNotifierProvider<MeshCoreConnector>.value(
+        value: connector,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: RepeaterCliScreen(
+            repeater: connector.nodes.first,
+            password: '',
+          ),
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), 'get telemetry.temp');
+    await tester.tap(find.byIcon(Icons.send));
+    await tester.pumpAndSettle();
+
+    expect(connector.commands, ['get telemetry.temp']);
+    expect(find.text(_temperatureReply), findsOneWidget);
+    expect(find.text('Time (UTC)'), findsOneWidget);
+    expect(find.text('26 C'), findsWidgets);
   });
   testWidgets('sends a local command and shows the reply', (tester) async {
     final connector = _FakeCompanion();
@@ -59,6 +99,7 @@ void main() {
     expect(connector.commands, <String>['get name']);
     expect(find.text('> get name'), findsOneWidget);
     expect(find.text('Test Companion'), findsOneWidget);
+    expect(find.text('Time (UTC)'), findsNothing);
 
     await tester.tap(find.byTooltip('Clear'));
     await tester.pump();

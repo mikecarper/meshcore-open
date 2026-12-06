@@ -11,6 +11,7 @@ import '../widgets/debug_frame_viewer.dart';
 import '../services/repeater_command_service.dart';
 import '../widgets/routing_sheet.dart';
 import '../widgets/path_hash_filter_dialog.dart';
+import '../widgets/telemetry_reply_table.dart';
 import '../helpers/snack_bar_builder.dart';
 import 'packet_tools_screen.dart';
 
@@ -629,6 +630,8 @@ class _RepeaterCliScreenState extends State<RepeaterCliScreen> {
                         color: isCommand ? MeshPalette.blue : MeshPalette.ink,
                       ),
                     ),
+                    if (decodeMode == PacketToolMode.telemetry)
+                      TelemetryReplyTable(reply: entry['text']!),
                     if (decodeMode != null)
                       TextButton.icon(
                         icon: const Icon(Icons.analytics_outlined, size: 16),
