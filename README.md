@@ -1,6 +1,10 @@
 # MeshCore Open
 
-Open-source Flutter client for MeshCore LoRa mesh networking devices.
+This fork of [MeshCore Open](https://github.com/zjs81/meshcore-open) adds
+[phone-driven LoRa updates](docs/LORA_OTA_REPEATER_TUTORIAL.md), a
+[node monitoring dashboard](#node-monitoring-dashboard) and
+[fleet controls](#private-channel-fleet-management). It also shows decoded
+telemetry tables alongside command replies.
 
 ## Overview
 
